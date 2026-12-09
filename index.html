@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Sign-in · Grade Kiosk</title>
+  <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #172939;
+      background: #edf3f6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 1.25rem;
+      display: grid;
+      place-items: center;
+    }
+
+    main {
+      width: min(100%, 25rem);
+      padding: clamp(1.5rem, 6vw, 2.5rem);
+      border: 1px solid #ccdbe3;
+      border-radius: 1rem;
+      background: white;
+      box-shadow: 0 12px 36px #17293912;
+    }
+
+    .brand {
+      margin: 0 0 .5rem;
+      color: #31596c;
+      font-weight: 650;
+    }
+
+    h1 { margin: 0 0 1.75rem; font-size: 1.75rem; }
+    form { display: grid; gap: 1.15rem; }
+    label { display: block; margin-bottom: .4rem; font-weight: 600; }
+
+    input, button {
+      width: 100%;
+      min-height: 2.75rem;
+      border-radius: .45rem;
+      font: inherit;
+    }
+
+    input {
+      padding: .6rem .75rem;
+      border: 1px solid #8198a5;
+      background: white;
+      color: inherit;
+    }
+
+    button {
+      border: 0;
+      background: #15556a;
+      color: white;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover:enabled { background: #0f4253; }
+    button:disabled { opacity: .6; cursor: default; }
+    :focus-visible { outline: 3px solid #2b7998; outline-offset: 3px; }
+    #status { margin: 0; color: #445c6a; font-size: .9rem; }
+    #status:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">Grade Kiosk</p>
+    <h1>Student sign-in</h1>
+    <form id="login-form" method="post">
+      <div>
+        <label for="student-number">Student number</label>
+        <input id="student-number" name="student_number" type="text"
+               autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password"
+               autocomplete="current-password" required>
+      </div>
+      <button type="submit" disabled>Sign in</button>
+      <p id="status" role="status"></p>
+    </form>
+    <noscript>JavaScript is required to sign in.</noscript>
+  </main>
+  <script>
+    const form = document.querySelector("#login-form");
+    const status = document.querySelector("#status");
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      // Connect this handler to the Supabase student-number login endpoint.
+      status.textContent = "Student sign-in is awaiting setup.";
+    });
+
+    form.querySelector("button").disabled = false;
+  </script>
+</body>
+</html>

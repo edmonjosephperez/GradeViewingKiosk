@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Grades · Grade Kiosk</title>
+  <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #172939;
+      background: #edf3f6;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100%, 68rem); margin: auto; padding: 1.25rem; }
+    header { margin: 1rem 0 1.5rem; }
+    .brand { margin: 0 0 .35rem; color: #31596c; font-weight: 650; }
+    h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.5rem); }
+    h2 { margin: 0 0 1rem; font-size: 1.25rem; }
+    h3 { margin: 0 0 .5rem; font-size: 1rem; }
+    a { color: #15556a; font-weight: 650; }
+    a:focus-visible { outline: 3px solid #2b7998; outline-offset: 3px; }
+    .notice { margin: .75rem 0 0; color: #445c6a; }
+    .cards { display: grid; gap: 1rem; }
+
+    .card {
+      min-width: 0;
+      padding: clamp(1rem, 4vw, 1.5rem);
+      border: 1px solid #ccdbe3;
+      border-radius: 1rem;
+      background: white;
+      box-shadow: 0 8px 24px #1729390c;
+    }
+
+    dl { display: grid; gap: .85rem; margin: 0; }
+    dt { color: #445c6a; font-size: .9rem; }
+    dd { margin: .15rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: .55rem .25rem; border-bottom: 1px solid #dce6eb; overflow-wrap: anywhere; }
+    th { text-align: left; }
+    thead th { color: #445c6a; }
+    tbody th { font-weight: 500; }
+    th:first-child { width: 52%; }
+    .number { text-align: right; font-variant-numeric: tabular-nums; }
+    .assessment-group + .assessment-group { margin-top: 1.25rem; }
+
+    @media (min-width: 45rem) {
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">Grade Kiosk</p>
+      <h1>My grades</h1>
+      <p class="notice" id="notice"><a href="./login.html">Go to student sign-in</a> to view your grades once sign-in is available.</p>
+    </header>
+
+    <div class="cards">
+      <section class="card" aria-labelledby="personal-title">
+        <h2 id="personal-title">Personal Details</h2>
+        <dl class="details">
+          <div><dt>Student name</dt><dd id="student-name">—</dd></div>
+          <div><dt>Student number</dt><dd id="student-number">—</dd></div>
+          <div><dt>Subject</dt><dd id="subject">—</dd></div>
+          <div><dt>Section</dt><dd id="section">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="summary-title">
+        <h2 id="summary-title">Grade Summary</h2>
+        <dl>
+          <div><dt>Midterm grade</dt><dd id="midterm-grade">—</dd></div>
+          <div><dt>Final term grade</dt><dd id="final-term-grade">—</dd></div>
+          <div><dt>Final grade</dt><dd id="final-grade">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="midterm-title">
+        <h2 id="midterm-title">Midterm</h2>
+        <div id="midterm"><p class="notice">No grades to display.</p></div>
+      </section>
+
+      <section class="card" aria-labelledby="final-term-title">
+        <h2 id="final-term-title">Final Term</h2>
+        <div id="final-term"><p class="notice">No grades to display.</p></div>
+      </section>
+    </div>
+  </main>
+
+  <template id="assessment-group">
+    <div class="assessment-group">
+      <h3></h3>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Assessment</th>
+            <th scope="col" class="number">Score</th>
+            <th scope="col" class="number">Perfect score</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </template>
+
+  <script>
+    const gradeFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+
+    function displayValue(value) {
+      if (typeof value === "number") return gradeFormat.format(value);
+      return value ?? "—";
+    }
+
+    function renderTerm(id, groups) {
+      const container = document.getElementById(id);
+      const template = document.getElementById("assessment-group");
+      container.replaceChildren();
+
+      for (const [name, assessments] of Object.entries(groups ?? {})) {
+        const group = template.content.cloneNode(true);
+        group.querySelector("h3").textContent = name;
+        group.querySelector("table").setAttribute("aria-label", name);
+        const tableBody = group.querySelector("tbody");
+
+        for (const assessment of assessments) {
+          const row = tableBody.insertRow();
+          const label = document.createElement("th");
+          label.scope = "row";
+          label.textContent = assessment.label;
+          row.append(label);
+          for (const value of [assessment.value, assessment.perfect_score]) {
+            const cell = row.insertCell();
+            cell.className = "number";
+            cell.textContent = displayValue(value);
+          }
+        }
+        container.append(group);
+      }
+
+      if (!container.childElementCount) {
+        const empty = document.createElement("p");
+        empty.className = "notice";
+        empty.textContent = "No grades to display.";
+        container.append(empty);
+      }
+    }
+
+    // Pass the class details and one authorized student record from Supabase.
+    function renderGrades({ subject, section, student }) {
+      const summary = student.summary ?? {};
+      const values = {
+        "student-name": student.student_name,
+        "student-number": student.student_number,
+        subject,
+        section,
+        "midterm-grade": summary.midterm_grade,
+        "final-term-grade": summary.final_term_grade,
+        "final-grade": summary.final_grade,
+      };
+      for (const [id, value] of Object.entries(values)) {
+        document.getElementById(id).textContent = displayValue(value);
+      }
+      renderTerm("midterm", student.terms?.midterm);
+      renderTerm("final-term", student.terms?.final_term);
+    }
+
+    if (new URLSearchParams(location.search).get("preview") === "1") {
+      document.getElementById("notice").textContent = "Preview with fictional student data.";
+      renderGrades({
+        subject: "Introduction to Surveying",
+        section: "Section A",
+        student: {
+          student_name: "Sample Student",
+          student_number: "2026-0001",
+          summary: { midterm_grade: 88, final_term_grade: 92, final_grade: 90 },
+          terms: {
+            midterm: { Quizzes: [{ label: "Quiz 1", value: 18, perfect_score: 20 }] },
+            final_term: { "Lab Reports": [{ label: "Leveling Report", value: 46, perfect_score: 50 }] },
+          },
+        },
+      });
+    }
+  </script>
+</body>
+</html>
